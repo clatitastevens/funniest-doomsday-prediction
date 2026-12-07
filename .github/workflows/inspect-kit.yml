@@ -5,21 +5,22 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - name: Test main.py
+        run: |
+          python3 main.py
+          echo "=== entry.txt ==="
+          cat /output/entry.txt; echo
+          wc -c /output/entry.txt
       - name: Download kit
         run: |
-          curl -sSL -w "HTTP %{http_code} size %{size_download}\n" -o kit.tar.gz "https://make.fun/c/u-witty-gecko-78-the-end-is-nigh-funniest-doomsday-c27a533b/kit"
+          curl -sSL -o kit.tar.gz "https://make.fun/c/u-witty-gecko-78-the-end-is-nigh-funniest-doomsday-c27a533b/kit"
           ls -lh kit.tar.gz
-          file kit.tar.gz
-          head -c 500 kit.tar.gz; echo
           tar -tzf kit.tar.gz | head -n 200
-      - name: Unpack and show RULES
+      - name: Unpack and show bundle help
         run: |
           mkdir -p kit
           tar -xzf kit.tar.gz -C kit
-          find kit -type f | sort | head -n 200
-          echo "=== RULES ==="
-          cat kit/RULES.txt 2>/dev/null || find kit -iname "*rules*" -exec cat {} +
-          echo "=== makefun.mjs location ==="
           find kit -name "makefun.mjs" -print
           echo "=== bundle help ==="
           node $(find kit -name "makefun.mjs" | head -n 1) bundle --help 2>&1 | head -n 300
