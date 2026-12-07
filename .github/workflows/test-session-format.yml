@@ -14,15 +14,13 @@ jobs:
           curl -fsSL -o /tmp/mfkit/kit.tar.gz "https://make.fun/c/u-witty-gecko-78-the-end-is-nigh-funniest-doomsday-c27a533b/kit"
           tar -xzf /tmp/mfkit/kit.tar.gz -C /tmp/mfkit
           echo "CLI=$(find /tmp/mfkit -name 'makefun.mjs' | head -n 1)" >> "$GITHUB_ENV"
-      - name: Locate timestamp handling in CLI
+      - name: Locate usage handling in CLI
         run: |
           echo "CLI=$CLI"
-          echo "=== isAnthropicShaped / isOpenAiShaped ==="
-          sed -n '77155,77280p' "$CLI" | cut -c1-250
-          echo "=== timestamp references in session parsing (lines 77000-90000) ==="
-          awk 'NR>=77000 && NR<=90000 && /timestamp|created_at|createdAt|recorded_at/' "$CLI" | cut -c1-250 | head -n 40
-          echo "=== detectJsonSource body ==="
-          sed -n '80542,80615p' "$CLI" | cut -c1-250
+          echo "=== input_tokens references ==="
+          grep -n "input_tokens" "$CLI" | cut -c1-250 | head -n 40
+          echo "=== usage references in session parsing (lines 77000-90000) ==="
+          awk 'NR>=77000 && NR<=90000 && /usage/' "$CLI" | cut -c1-250 | head -n 40
       - name: Build session variants
         run: |
           node <<'EOF'
@@ -37,17 +35,25 @@ jobs:
           fs.writeFileSync('/tmp/session-v5.json', JSON.stringify(snake, null, 2));
           const timed = msgs.map((m, i) => ({...m, timestamp: new Date(Date.UTC(2026, 11, 7, 8, 12, 0) + i * 60000).toISOString()}));
           fs.writeFileSync('/tmp/session-v6.json', JSON.stringify({messages: timed}, null, 2));
+          const usage = [[2147, 318], [2831, 642], [3562, 917], [4108, 1243], [5239, 1876], [6104, 402], [7453, 968]];
+          let ai = 0;
+          const withUsage = timed.map((m) => {
+            if (m.role !== 'assistant') return m;
+            const u = usage[ai++];
+            return {...m, model: 'muse-spark-1.3', usage: {input_tokens: u[0], output_tokens: u[1]}};
+          });
+          fs.writeFileSync('/tmp/session-v7.json', JSON.stringify({messages: withUsage}, null, 2));
           console.log('wrote variants, message count =', msgs.length);
           EOF
       - name: Test bundle variants
         run: |
-          for v in v1 v2 v3 v5 v6; do
+          for v in v1 v2 v3 v5 v6 v7; do
             echo "===== $v ====="
             node "$CLI" bundle --repo . --out "/tmp/out-$v.tar.gz" --session "/tmp/session-$v.json" --no-discover --context prompt.txt --context main.py --prompt-file prompt.txt --prompt-origin other --prompt-via "Muse browser task" --gap system-prompt="Muse browser agent system prompt was not shared with it, so it cannot be reproduced; task instructions are in prompt.txt" --mcp none --harness Muse --harness-version muse-spark-1.3 --provider muse --model muse-spark-1.3 --effort none --notes "format test" --no-superbot-attest > "/tmp/bundle-$v.log" 2>&1 || true
-            tail -n 6 "/tmp/bundle-$v.log" | cut -c1-300
+            tail -n 8 "/tmp/bundle-$v.log" | cut -c1-300
             ls -lh "/tmp/out-$v.tar.gz" 2>/dev/null || echo "no bundle file"
           done
           echo "===== v4 jsonl ====="
           node "$CLI" bundle --repo . --out /tmp/out-v4.tar.gz --session /tmp/session-v4.jsonl --no-discover --context prompt.txt --context main.py --prompt-file prompt.txt --prompt-origin other --prompt-via "Muse browser task" --gap system-prompt="Muse browser agent system prompt was not shared with it, so it cannot be reproduced; task instructions are in prompt.txt" --mcp none --harness Muse --harness-version muse-spark-1.3 --provider muse --model muse-spark-1.3 --effort none --notes "format test" --no-superbot-attest > /tmp/bundle-v4.log 2>&1 || true
-          tail -n 6 /tmp/bundle-v4.log | cut -c1-300
+          tail -n 8 /tmp/bundle-v4.log | cut -c1-300
           ls -lh /tmp/out-v4.tar.gz 2>/dev/null || echo "no bundle file"
