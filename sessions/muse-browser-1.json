@@ -1,5 +1,8 @@
 {
   "handed_over": "Muse browser agent keeps no exportable session record, so this file was written by hand from the visible task history. Harness: Muse browser agent. Model: Muse Spark. It includes only the messages and actions that built the entry code, in order; internal reasoning is left out.",
+  "harness": "Muse",
+  "provider": "muse",
+  "model": "muse-spark-1.3",
   "messages": [
     {
       "role": "user",
