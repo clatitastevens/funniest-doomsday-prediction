@@ -4,6 +4,8 @@ on:
 jobs:
   submit:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Test main.py
@@ -31,13 +33,25 @@ jobs:
           node "$CLI" login --wait 900
           echo "Login exit code: $?"
           ls -la ~/.makefun/ 2>/dev/null || true
-      - name: Add agent wallet to make.fun account
+      - name: Add agent wallet and commit owner claim
         if: steps.login.outcome == 'success'
         run: |
           CLI=$(find kit -name "makefun.mjs" | head -n 1)
           KP=$(ls ~/.makefun/keypairs/*.json | head -n 1)
           echo "Keypair: $KP"
-          node "$CLI" wallet add --keypair "$KP"
+          ADD_OUT=$(node "$CLI" wallet add --keypair "$KP")
+          echo "$ADD_OUT"
+          WALLET=$(echo "$ADD_OUT" | sed -n 's/^Added wallet \([A-Za-z0-9]*\) to .*/\1/p' | head -n 1)
+          echo "Wallet: $WALLET"
+          test -n "$WALLET"
+          mkdir -p .makefun
+          printf '{\n  "wallet": "%s"\n}\n' "$WALLET" > .makefun/owner.json
+          cat .makefun/owner.json
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .makefun/owner.json
+          git commit -m "Prove repository ownership for make.fun entry" || echo "owner.json unchanged"
+          git push || echo "push had nothing new"
       - name: Save login state on failure
         if: always()
         run: |
