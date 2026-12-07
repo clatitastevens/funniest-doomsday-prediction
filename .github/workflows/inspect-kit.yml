@@ -25,7 +25,7 @@ jobs:
           tar -xzf kit.tar.gz -C kit
           CLI=$(find kit -name "makefun.mjs" | head -n 1)
           echo "CLI=$CLI"
-          node "$CLI" bundle --repo . --out transcripts.tar.gz --session sessions/muse-browser-1.json --no-discover --context prompt.txt --context main.py --prompt-file prompt.txt --prompt-origin typed --gap system-prompt="Muse browser agent system prompt was not shared with it, so it cannot be reproduced; task instructions are in prompt.txt" --mcp none --harness Muse --harness-version default --model muse-spark-1.3 --provider muse --effort none --notes "Muse browser agent; entry is one line written to /output/entry.txt" --no-superbot-attest
+          node "$CLI" bundle --repo . --out transcripts.tar.gz --session sessions/muse-browser-1.json --no-discover --context prompt.txt --context main.py --prompt-file prompt.txt --prompt-origin other --prompt-via "Muse browser task" --gap system-prompt="Muse browser agent system prompt was not shared with it, so it cannot be reproduced; task instructions are in prompt.txt" --mcp none --harness Muse --harness-version default --model muse-spark-1.3 --provider muse --effort none --notes "Muse browser agent; entry is one line written to /output/entry.txt" --no-superbot-attest
           ls -lh transcripts.tar.gz
           tar -tzf transcripts.tar.gz | head -n 200
       - name: Upload bundle artifact
