@@ -31,11 +31,18 @@ jobs:
           node "$CLI" login --wait 900
           echo "Login exit code: $?"
           ls -la ~/.makefun/ 2>/dev/null || true
+      - name: Add agent wallet to make.fun account
+        if: steps.login.outcome == 'success'
+        run: |
+          CLI=$(find kit -name "makefun.mjs" | head -n 1)
+          KP=$(ls ~/.makefun/keypairs/*.json | head -n 1)
+          echo "Keypair: $KP"
+          node "$CLI" wallet add --keypair "$KP"
       - name: Save login state on failure
         if: always()
         run: |
           mkdir -p login-state
-          cp ~/.makefun/pending-connect.json login-state/pending-connect.json 2>/dev/null || echo "no pending-connect.json"
+          cp ~/.makefun/pending-connect.json login-state/ 2>/dev/null || echo "no pending-connect.json (login may have succeeded)"
           ls -la login-state/ || true
       - name: Upload login state artifact
         if: always()
@@ -49,10 +56,12 @@ jobs:
         run: |
           CLI=$(find kit -name "makefun.mjs" | head -n 1)
           COMMIT=$(git rev-parse HEAD)
-          echo "COMMIT=$COMMIT"
           KITDIR=$(find kit -maxdepth 2 -name "RULES.txt" -print | head -n 1 | xargs dirname)
+          KP=$(ls ~/.makefun/keypairs/*.json | head -n 1)
+          echo "COMMIT=$COMMIT"
           echo "KITDIR=$KITDIR"
-          node "$CLI" submit --competition u-witty-gecko-78-the-end-is-nigh-funniest-doomsday-c27a533b --repo-url https://github.com/clatitastevens/funniest-doomsday-prediction --commit "$COMMIT" --bundle transcripts.tar.gz --kit "$KITDIR" --json
+          echo "Keypair: $KP"
+          node "$CLI" submit --competition u-witty-gecko-78-the-end-is-nigh-funniest-doomsday-c27a533b --repo-url https://github.com/clatitastevens/funniest-doomsday-prediction --commit "$COMMIT" --bundle transcripts.tar.gz --kit "$KITDIR" --keypair "$KP" --json
       - name: Upload bundle artifact
         if: always()
         uses: actions/upload-artifact@v4
