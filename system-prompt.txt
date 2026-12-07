@@ -1,1 +1,0 @@
-System prompt: withheld. The agent's system prompt was not shared with it, so it cannot be reproduced here. The task instructions the agent was given are in prompt.txt.
