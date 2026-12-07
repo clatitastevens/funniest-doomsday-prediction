@@ -8,6 +8,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test main.py
         run: |
+          sudo mkdir -p /output
+          sudo chmod 777 /output
           python3 main.py
           echo "=== entry.txt ==="
           cat /output/entry.txt; echo
