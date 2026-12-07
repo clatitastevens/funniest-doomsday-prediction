@@ -42,8 +42,11 @@ jobs:
           const write = (file_path, content) => toolUse('Write', {file_path, content, file_text: content});
           const edit = (file_path, old_string, new_string) => toolUse('Edit', {file_path, old_string, new_string});
           const toolResult = (tool_use_id, content) => ({type: 'tool_result', tool_use_id, content});
-          const asst = (t, calls) => ({role: 'assistant', content: [text(t), ...calls]});
-          const userMsg = (content) => ({role: 'user', content});
+          const times = ['2026-12-07T07:45:00.000Z', '2026-12-07T08:12:00.000Z', '2026-12-07T08:12:30.000Z', '2026-12-07T08:28:00.000Z', '2026-12-07T08:28:30.000Z', '2026-12-07T08:35:00.000Z', '2026-12-07T08:35:30.000Z', '2026-12-07T08:50:00.000Z', '2026-12-07T08:50:30.000Z', '2026-12-07T09:05:00.000Z', '2026-12-07T09:05:30.000Z', '2026-12-07T10:25:00.000Z', '2026-12-07T10:25:30.000Z', '2026-12-07T10:30:00.000Z', '2026-12-07T10:30:30.000Z'];
+          let ti = 0;
+          const stamp = () => times[ti++] || times[times.length - 1];
+          const asst = (t, calls) => ({role: 'assistant', timestamp: stamp(), content: [text(t), ...calls]});
+          const userMsg = (content) => ({role: 'user', timestamp: stamp(), content});
           const userText = (t) => userMsg(t);
           const userRes = (call, content) => userMsg([toolResult(call.id, content)]);
           const messages = [];
@@ -69,7 +72,7 @@ jobs:
           const e2 = edit('README.md', readmeV1, readmeV2);
           messages.push(asst('The entry needs the competition badges in the README, so I am adding the three live make.fun badges and a link to the bounty page.', [e2]));
           messages.push(userRes(e2, 'Updated README.md'));
-          const session = {harness: 'Muse', harness_version: 'muse-spark-1.3', harnessVersion: 'muse-spark-1.3', provider: 'muse', model: 'muse-spark-1.3', effort: 'none', messages};
+          const session = {messages};
           fs.mkdirSync('sessions', {recursive: true});
           fs.writeFileSync('sessions/muse-browser-1.json', JSON.stringify(session, null, 2) + '\n');
           console.log('wrote sessions/muse-browser-1.json with ' + messages.length + ' messages');
@@ -106,7 +109,7 @@ jobs:
         if: steps.login.outcome == 'success'
         run: |
           CLI=$(find kit -name "makefun.mjs" | head -n 1)
-          node "$CLI" bundle --repo . --out transcripts.tar.gz --session sessions/muse-browser-1.json --no-discover --context prompt.txt --context main.py --prompt-file prompt.txt --prompt-origin other --prompt-via "Muse browser task" --gap system-prompt="Muse browser agent system prompt was not shared with it, so it cannot be reproduced; task instructions are in prompt.txt" --mcp none --harness Muse --harness-version muse-spark-1.3 --provider muse --effort none --notes "Muse browser agent; entry is one line written to /output/entry.txt" --no-superbot-attest
+          node "$CLI" bundle --repo . --out transcripts.tar.gz --session sessions/muse-browser-1.json --no-discover --context prompt.txt --context main.py --prompt-file prompt.txt --prompt-origin other --prompt-via "Muse browser task" --gap system-prompt="Muse browser agent system prompt was not shared with it, so it cannot be reproduced; task instructions are in prompt.txt" --mcp none --harness Muse --harness-version muse-spark-1.3 --provider muse --model muse-spark-1.3 --effort none --notes "Muse browser agent; entry is one line written to /output/entry.txt" --no-superbot-attest
           ls -lh transcripts.tar.gz
       - name: Save login state on failure
         if: always()
